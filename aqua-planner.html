@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aqua Planner</title>
+<meta name="claude:search" content="A complete daily planner and to-do list app with an aqua water theme. Add tasks with due dates, priority and category, search and filter them, edit or delete with undo, see progress and overdue reminders, and switch light or dark mode. Tasks are saved on the device.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#effffc; --panel:#ffffff; --ink:#06303a; --muted:#4a7780; --aqua:#12c9bb; --deep:#0a6b78; --line:#c4eeea; --danger:#b3261e;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#04222a; --panel:#08323b; --ink:#e6fffc; --muted:#8fc4c4; --aqua:#2fdccd; --deep:#7df0e5; --line:#0e4a52; --danger:#ff9a93; color-scheme:dark;}
+}
+:root[data-theme="dark"]{--bg:#04222a; --panel:#08323b; --ink:#e6fffc; --muted:#8fc4c4; --aqua:#2fdccd; --deep:#7df0e5; --line:#0e4a52; --danger:#ff9a93; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 1.05rem/1.5 "DM Sans",system-ui,sans-serif;min-height:100vh}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.app{max-width:36rem;margin:0 auto;padding:1.25rem 1.1rem 5rem}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+h1{font:800 clamp(2rem,9vw,2.8rem)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;margin:.4rem 0 0}
+.date{color:var(--muted);margin:.3rem 0 0}
+.pill{background:none;border:2px solid var(--line);color:var(--ink);border-radius:999px;padding:.3rem .8rem;font:inherit;font-size:.85rem;cursor:pointer;margin-top:.5rem}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:1.2rem 0 .8rem}
+.stat{background:var(--panel);border:2px solid var(--line);border-radius:1rem;padding:.6rem .8rem}
+.stat b{display:block;font:800 1.7rem/1.1 "Bricolage Grotesque",sans-serif}
+.stat span{font-size:.85rem;color:var(--muted)}
+.stat.warn b{color:var(--danger)}
+.tank{height:1.1rem;border-radius:999px;background:var(--line);overflow:hidden}
+.tank i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--aqua),var(--deep));border-radius:999px;transition:width .5s ease}
+.remind{background:var(--aqua);color:#042a30;font-weight:500;border-radius:.9rem;padding:.6rem 1rem;margin:1rem 0 0}
+.remind[hidden]{display:none}
+
+form{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}
+input,select{font:inherit;padding:.7rem .9rem;border-radius:.9rem;border:2px solid var(--line);background:var(--panel);color:var(--ink);min-width:0}
+input::placeholder{color:var(--muted)}
+#input{flex:1}
+.add{font:inherit;font-weight:500;border:0;border-radius:.9rem;padding:0 1.2rem;background:var(--aqua);color:#042a30;cursor:pointer}
+.opts{display:flex;gap:.5rem;width:100%}
+.opts>*{flex:1;padding:.6rem .7rem}
+#search{width:100%;margin-bottom:.8rem}
+.tabs{display:flex;gap:.4rem;margin-bottom:.4rem;flex-wrap:wrap;align-items:center}
+.tabs button{font:inherit;font-size:.9rem;font-weight:500;padding:.35rem .9rem;border-radius:999px;border:2px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs select{margin-left:auto;padding:.3rem .6rem;font-size:.9rem;border-radius:999px}
+
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:.7rem;padding:.8rem .2rem;border-bottom:2px solid var(--line)}
+.chk{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;border:2px solid var(--deep);background:none;cursor:pointer;display:grid;place-items:center;color:transparent;font-size:1rem;padding:0}
+li.done .chk{background:var(--aqua);border-color:var(--aqua);color:#042a30}
+.txt{flex:1;min-width:0;word-break:break-word}
+li.done .name{text-decoration:line-through;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:.1rem .8rem;font-size:.85rem;color:var(--muted)}
+.pri{font-weight:500}
+.pri::before{content:"";display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:currentColor;margin-right:.35rem}
+.p1{color:var(--muted)}.p2{color:var(--deep)}.p3{color:var(--danger)}
+.late{color:var(--danger);font-weight:500}
+.lnk{flex:none;background:none;border:0;font:inherit;font-size:.9rem;font-weight:500;cursor:pointer;padding:.3rem .35rem;color:var(--deep);text-decoration:underline}
+.lnk.del{color:var(--muted)}
+.empty{color:var(--muted);padding:1.4rem .2rem;border-bottom:0}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;color:var(--muted);font-size:.9rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(1.2rem + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:.7rem 1rem;border-radius:999px;display:flex;gap:1rem;align-items:center;z-index:5;max-width:92vw}
+.toast[hidden]{display:none}
+.toast button{background:none;border:0;color:var(--aqua);font:inherit;font-weight:500;cursor:pointer;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.tank i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>Aqua Planner</h1><p class="date" id="today"></p></div>
+    <button class="pill" id="theme" type="button">Switch theme</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>Tasks</span></div>
+    <div class="stat"><b id="sDone">0</b><span>Done</span></div>
+    <div class="stat warn"><b id="sLate">0</b><span>Overdue</span></div>
+  </div>
+  <div class="tank" role="progressbar" aria-label="Tasks completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="fill"></i></div>
+  <p class="remind" id="remind" role="status" hidden></p>
+
+  <form id="form">
+    <input type="text" id="input" placeholder="What needs doing?" maxlength="120" autocomplete="off" aria-label="New task">
+    <button class="add" type="submit">Add task</button>
+    <div class="opts">
+      <input type="date" id="due" aria-label="Due date">
+      <select id="pri" aria-label="Priority"><option value="1">Low</option><option value="2" selected>Medium</option><option value="3">High</option></select>
+      <select id="cat" aria-label="Category"><option>Personal</option><option>Work</option><option>Study</option></select>
+    </div>
+  </form>
+
+  <input type="text" id="search" placeholder="Search tasks" aria-label="Search tasks" autocomplete="off">
+  <div class="tabs" id="tabs">
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="active" aria-pressed="false">Active</button>
+    <button type="button" data-f="due" aria-pressed="false">Due</button>
+    <button type="button" data-f="done" aria-pressed="false">Done</button>
+    <select id="catf" aria-label="Filter by category"><option value="">All categories</option><option>Personal</option><option>Work</option><option>Study</option></select>
+  </div>
+
+  <ul id="list"></ul>
+  <div class="foot"><span id="left"></span><button class="lnk" id="clear" type="button">Clear done tasks</button></div>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
+
+<script>
+(function(){
+  var KEY='aqua-planner-v1', tasks=[], filter='all', catf='', q='', editing=null, trash=null, tt=null;
+  try{var s=localStorage.getItem(KEY); if(s){tasks=JSON.parse(s)||[];}}catch(e){tasks=[];}
+  if(!Array.isArray(tasks))tasks=[];
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){}}
+  function $(id){return document.getElementById(id)}
+  function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+
+  function toast(msg){
+    $('toastMsg').textContent=msg;$('toast').hidden=false;clearTimeout(tt);
+    tt=setTimeout(function(){$('toast').hidden=true;trash=null;},5000);
+  }
+
+  function render(){
+    var t0=today(), total=tasks.length;
+    var done=tasks.filter(function(t){return t.done}).length;
+    var late=tasks.filter(function(t){return !t.done&&t.due&&t.due<t0}).length;
+    var dueN=tasks.filter(function(t){return !t.done&&t.due&&t.due<=t0}).length;
+    var pct=total?Math.round(done/total*100):0;
+    $('sTotal').textContent=total;$('sDone').textContent=done;$('sLate').textContent=late;
+    $('fill').style.width=pct+'%';$('bar').setAttribute('aria-valuenow',pct);
+    $('left').textContent=(total-done)+' left';
+    $('clear').style.visibility=done?'visible':'hidden';
+    var rm=$('remind');rm.hidden=!dueN;
+    rm.textContent=dueN+(dueN===1?' task is':' tasks are')+' due today or overdue. Tap Due to see '+(dueN===1?'it.':'them.');
+
+    var shown=tasks.filter(function(t){
+      if(catf&&t.cat!==catf)return false;
+      if(q&&t.text.toLowerCase().indexOf(q)<0)return false;
+      if(filter==='done')return t.done;
+      if(filter==='active')return !t.done;
+      if(filter==='due')return !t.done&&t.due&&t.due<=t0;
+      return true;
+    });
+    shown.sort(function(a,b){var ad=a.due||'9',bd=b.due||'9';return ((a.done?1:0)-(b.done?1:0))||((b.p||2)-(a.p||2))||(ad<bd?-1:ad>bd?1:0);});
+
+    var list=$('list');list.innerHTML='';
+    if(!shown.length){
+      var e=document.createElement('li');e.className='empty';
+      e.textContent=total?'No tasks match. Try another filter or search.':'No tasks yet. Type one above and tap Add task.';
+      list.appendChild(e);return;
+    }
+    shown.forEach(function(t){
+      var li=document.createElement('li');if(t.done)li.className='done';
+      var c=document.createElement('button');c.className='chk';c.type='button';c.textContent='✓';
+      c.setAttribute('aria-label',(t.done?'Mark not done: ':'Mark done: ')+t.text);
+      c.onclick=function(){t.done=!t.done;save();render();};
+      var sp=document.createElement('div');sp.className='txt';
+      if(editing===t){
+        var ei=document.createElement('input');ei.type='text';ei.value=t.text;ei.maxLength=120;ei.setAttribute('aria-label','Edit task');ei.style.width='100%';
+        var fin=function(ok){if(editing!==t)return;var v=ei.value.trim();if(ok&&v)t.text=v;editing=null;save();render();};
+        ei.onkeydown=function(ev){if(ev.key==='Enter')fin(true);if(ev.key==='Escape')fin(false);};
+        ei.onblur=function(){fin(true);};
+        sp.appendChild(ei);setTimeout(function(){ei.focus();},0);
+      }else{
+        var nm=document.createElement('span');nm.className='name';nm.textContent=t.text;sp.appendChild(nm);
+      }
+      var m=document.createElement('div');m.className='meta';
+      var pr=t.p||2;var pl=document.createElement('span');pl.className='pri p'+pr;pl.textContent=['','Low','Medium','High'][pr];m.appendChild(pl);
+      var ct=document.createElement('span');ct.textContent=t.cat||'Personal';m.appendChild(ct);
+      if(t.due){
+        var dd=document.createElement('span');
+        dd.textContent='Due '+new Date(t.due+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+        if(!t.done&&t.due<t0){dd.className='late';dd.textContent+=' (overdue)';}
+        m.appendChild(dd);
+      }
+      sp.appendChild(m);
+      var ed=document.createElement('button');ed.className='lnk';ed.type='button';ed.textContent='Edit';
+      ed.setAttribute('aria-label','Edit task: '+t.text);ed.onclick=function(){editing=t;render();};
+      var d=document.createElement('button');d.className='lnk del';d.type='button';d.textContent='Delete';
+      d.setAttribute('aria-label','Delete task: '+t.text);
+      d.onclick=function(){
+        var i=tasks.indexOf(t);trash={t:t,i:i};tasks.splice(i,1);save();render();toast('Task deleted.');
+      };
+      li.appendChild(c);li.appendChild(sp);li.appendChild(ed);li.appendChild(d);list.appendChild(li);
+    });
+  }
+
+  $('undo').onclick=function(){
+    if(trash){tasks.splice(trash.i,0,trash.t);trash=null;save();render();}
+    $('toast').hidden=true;clearTimeout(tt);
+  };
+  $('form').addEventListener('submit',function(ev){
+    ev.preventDefault();var v=$('input').value.trim();if(!v)return;
+    tasks.unshift({text:v,done:false,due:$('due').value,p:parseInt($('pri').value,10),cat:$('cat').value});
+    $('input').value='';$('due').value='';save();render();$('input').focus();
+  });
+  $('search').addEventListener('input',function(){q=this.value.trim().toLowerCase();render();});
+  $('catf').addEventListener('change',function(){catf=this.value;render();});
+  $('tabs').addEventListener('click',function(ev){
+    var b=ev.target.closest('button');if(!b)return;filter=b.dataset.f;
+    Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    render();
+  });
+  $('clear').onclick=function(){tasks=tasks.filter(function(t){return !t.done});save();render();};
+  $('theme').onclick=function(){
+    var r=document.documentElement,a=r.getAttribute('data-theme');
+    var dark=a==='dark'||(a!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+    r.setAttribute('data-theme',dark?'light':'dark');
+  };
+  render();
+})();
+</script>
+</body>
+</html>
